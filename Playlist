@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recording Lookup with Audit Form</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f4f6fa;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    h2 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .filter-container {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 15px;
+      align-items: end;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .input-group label {
+      font-size: 13px;
+      color: #333;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    .input-group input {
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      outline: none;
+      font-size: 14px;
+    }
+
+    .input-group input:focus {
+      border-color: #007bff;
+      box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.3s;
+      height: 42px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    #status {
+      margin-top: 10px;
+      color: #007bff;
+      font-style: italic;
+      display: block;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #e9ecef;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #007bff;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    #mainContainer {
+      display: flex;
+      transition: transform 0.6s ease-in-out;
+    }
+
+    #tableContainer {
+      width: 100%;
+      transition: transform 0.6s ease-in-out;
+    }
+
+    #auditFormContainer {
+      width: 55%;
+      background: white;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      margin-left: 20px;
+      padding: 20px;
+      transform: translateX(120%);
+      opacity: 0;
+      transition: all 0.6s ease-in-out;
+      overflow-y: auto;
+      max-height: 85vh;
+    }
+
+    #auditFormContainer.active {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th,
+    td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+
+    th {
+      background-color: #007bff;
+      color: white;
+    }
+
+    tr:hover {
+      background: #eef5ff;
+    }
+
+    .player {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .time {
+      font-size: 12px;
+      width: 45px;
+      text-align: center;
+    }
+
+    input[type="range"] {
+      flex-grow: 1;
+      cursor: pointer;
+      accent-color: #007bff;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 18px;
+      color: #007bff;
+      transition: color 0.2s ease;
+      padding: 0;
+    }
+
+    .icon-btn:hover {
+      color: #0056b3;
+    }
+
+    /* --- Audit Form Styling --- */
+    .form-section {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+
+    label {
+      font-size: 13px;
+      color: #333;
+      margin-bottom: 4px;
+    }
+
+    input,
+    select {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      outline: none;
+      font-size: 13px;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: #007bff;
+      box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+    }
+
+    .form-header {
+      font-weight: 600;
+      font-size: 16px;
+      color: #007bff;
+      margin-bottom: 12px;
+    }
+
+    .parameter-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    .parameter-table th,
+    .parameter-table td {
+      border: 1px solid #eee;
+      padding: 8px;
+      font-size: 13px;
+    }
+
+    .parameter-table th {
+      background-color: #f1f6ff;
+      color: #333;
+    }
+
+    .close-btn {
+      background: #dc3545;
+      color: white;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      float: right;
+    }
+
+    .close-btn:hover {
+      background: #b02a37;
+    }
+
+    .error-message {
+      color: #dc3545;
+      font-size: 13px;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h2>🎧 Recording Lookup with Audit Form</h2>
+
+  <div class="filter-container">
+    <div class="input-group">
+      <label for="startDate">Start Date</label>
+      <input type="date" id="startDate" required>
+      <span class="error-message" id="startDateError"></span>
+    </div>
+
+    <div class="input-group">
+      <label for="endDate">End Date</label>
+      <input type="date" id="endDate" required>
+      <span class="error-message" id="endDateError"></span>
+    </div>
+
+    <div class="input-group">
+      <label for="username">Username</label>
+      <input type="text" id="username" placeholder="Enter username" required>
+      <span class="error-message" id="usernameError"></span>
+    </div>
+
+    <button id="fetchBtn">Fetch Recordings</button>
+  </div>
+
+  <span id="status"></span>
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+  
+<button id="exportAllBtn" disabled>
+  <i class="fas fa-file-zipper"></i> Export All
+</button>
+
+  <div id="mainContainer">
+    <div id="tableContainer">
+      <table id="recordingTable" style="display:none;">
+        <thead>
+          <tr>
+            <th>Date & Time</th>
+            <th>Agent</th>
+            <th>Lead ID</th>
+            <th>Recording ID</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div id="auditFormContainer">
+      <button class="close-btn" onclick="closeAuditForm()">Close</button>
+      <div class="form-header">Call Audit Form</div>
+
+      <div class="form-section">
+        <div class="form-group">
+          <label>Audit Date & Time</label>
+          <input type="text" id="auditDate" readonly>
+        </div>
+        <div class="form-group">
+          <label>Month</label>
+          <input type="text" id="auditMonth">
+        </div>
+        <div class="form-group">
+          <label>Agent TC-Id</label>
+          <input type="text">
+        </div>
+        <div class="form-group">
+          <label>Agent Name</label>
+          <input type="text" id="auditAgent">
+        </div>
+        <div class="form-group">
+          <label>Contact No.</label>
+          <input type="text">
+        </div>
+        <div class="form-group">
+          <label>Language</label>
+          <input type="text">
+        </div>
+        <div class="form-group">
+          <label>Campaign Name</label>
+          <input type="text">
+        </div>
+        <div class="form-group">
+          <label>Process Name</label>
+          <select>
+            <option>Chola</option>
+            <option>ICICI</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Call Date & Time</label>
+          <input type="text">
+        </div>
+        <div class="form-group">
+          <label>Disposition</label>
+          <input type="text">
+        </div>
+        <div class="form-group">
+          <label>AHT</label>
+          <input type="text">
+        </div>
+        <div class="form-group">
+          <label>Pre/Post</label>
+          <input type="text">
+        </div>
+        <div class="form-group">
+          <label>Call Length</label>
+          <input type="text">
+        </div>
+      </div>
+
+      <table class="parameter-table">
+        <thead>
+          <tr><th>Sr.No</th><th>Parameter Name</th><th>Value</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Appropriate Greeting/Time taken to Greet</td><td><input type="number" max="10" value="10"></td></tr>
+          <tr><td>2</td><td>Language Adherence</td><td><input type="number" max="10" value="10"></td></tr>
+          <tr><td>3</td><td>CSR Understood customer query</td><td><input type="number" max="10" value="10"></td></tr>
+          <tr><td>4</td><td>Proper hold procedure</td><td><input type="number" max="10" value="10"></td></tr>
+          <tr><td>5</td><td>No Jargons/Casual Tone</td><td><input type="number" max="10" value="10"></td></tr>
+          <tr><td>6</td><td>Dead Air/Mute/Dead time</td><td><input type="number" max="10" value="10"></td></tr>
+          <tr><td>7</td><td>Empathy/Apology</td><td><input type="number" max="10" value="10"></td></tr>
+          <tr><td>8</td><td>Interruption</td><td><input type="number" max="10" value="10"></td></tr>
+          <tr><td>9</td><td>Active listening/Repetition</td><td><input type="number" max="10" value="10"></td></tr>
+          <tr><td>10</td><td>Enthusiasm / Self confidence</td><td><input type="number" max="10" value="10"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <script>
+  
+	let allRecordings = [];
+  
+    const fetchBtn = document.getElementById("fetchBtn");
+    const table = document.getElementById("recordingTable");
+    const tableBody = table.querySelector("tbody");
+    const status = document.getElementById("status");
+    const progressBar = document.getElementById("progressBar");
+    const progressFill = document.getElementById("progressFill");
+    const tableContainer = document.getElementById("tableContainer");
+    const auditFormContainer = document.getElementById("auditFormContainer");
+    
+    const startDateInput = document.getElementById("startDate");
+    const endDateInput = document.getElementById("endDate");
+    const usernameInput = document.getElementById("username");
+
+    let currentAudio = null;
+    let currentIndex = null;
+    let globalRecordingIndex = 0;
+
+    // Set default dates (last 7 days)
+    const today = new Date();
+    const lastWeek = new Date(today);
+    lastWeek.setDate(today.getDate() - 7);
+    
+    endDateInput.value = today.toISOString().split('T')[0];
+    startDateInput.value = lastWeek.toISOString().split('T')[0];
+
+    function clearErrors() {
+      document.getElementById("startDateError").textContent = "";
+      document.getElementById("endDateError").textContent = "";
+      document.getElementById("usernameError").textContent = "";
+    }
+
+    function validateInputs() {
+      clearErrors();
+      let isValid = true;
+
+      const startDate = startDateInput.value;
+      const endDate = endDateInput.value;
+      const username = usernameInput.value.trim();
+
+      if (!startDate) {
+        document.getElementById("startDateError").textContent = "Start date is required";
+        isValid = false;
+      }
+
+      if (!endDate) {
+        document.getElementById("endDateError").textContent = "End date is required";
+        isValid = false;
+      }
+
+      if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+        document.getElementById("endDateError").textContent = "End date must be after start date";
+        isValid = false;
+      }
+
+      if (!username) {
+        document.getElementById("usernameError").textContent = "Username is required";
+        isValid = false;
+      }
+
+      return isValid;
+    }
+
+    function getDatesInRange(startDate, endDate) {
+      const dates = [];
+      const currentDate = new Date(startDate);
+      const end = new Date(endDate);
+
+      while (currentDate <= end) {
+        dates.push(new Date(currentDate).toISOString().split('T')[0]);
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+
+      return dates;
+    }
+
+    fetchBtn.addEventListener("click", async () => {
+      if (!validateInputs()) {
+        return;
+      }
+
+      const startDate = startDateInput.value;
+      const endDate = endDateInput.value;
+      const username = usernameInput.value.trim();
+
+      // Get all dates in the range
+      const dates = getDatesInRange(startDate, endDate);
+      
+      try {
+        status.textContent = `Fetching recordings for ${dates.length} day(s)...`;
+        progressBar.style.display = "block";
+        progressFill.style.width = "0%";
+        table.style.display = "none";
+        tableBody.innerHTML = "";
+        fetchBtn.disabled = true;
+        globalRecordingIndex = 0;
+
+        let totalRecordings = 0;
+
+        // Loop through each date and make API call
+        for (let i = 0; i < dates.length; i++) {
+          const currentDate = dates[i];
+          
+          const baseURL = "http://10.42.33.203/vicidial/non_agent_api.php";
+          const params = new URLSearchParams({
+            source: "test",
+            function: "recording_lookup",
+            stage: "pipe",
+            user: "LHLAdmin",
+            pass: "C0nnecti0ns2025",
+            agent_user: username,
+            date: currentDate
+          });
+
+          const apiURL = `${baseURL}?${params.toString()}`;
+		  
+          console.log(apiURL);
+		  
+          status.textContent = `Fetching recordings for ${currentDate}... (${i + 1}/${dates.length})`;
+          progressFill.style.width = `${((i + 1) / dates.length) * 100}%`;
+
+          try {
+            const response = await fetch(apiURL, {
+              mode: 'cors',
+              credentials: 'omit'
+            });
+            
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const text = await response.text();
+
+            if (text.trim()) {
+              const rows = text.trim().split("\n");
+              
+              rows.forEach((line) => {
+                const [datetime, agent, leadId, recId, url] = line.split("|");
+                
+				allRecordings.push({
+				  url,
+				  agent,
+				  leadId,
+				  datetime
+				});				
+				
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                  <td>${datetime}</td>
+                  <td>${agent}</td>
+                  <td>${leadId}</td>
+                  <td>${recId}</td>
+						<td>
+						  <div class="player">
+							<button class="icon-btn" id="playBtn${globalRecordingIndex}" onclick="togglePlay('${encodeURI(url)}', ${globalRecordingIndex})">
+							  <i class="fas fa-play"></i>
+							</button>
+
+							<span class="time" id="current${globalRecordingIndex}">00:00</span>
+							<input type="range" id="seek${globalRecordingIndex}" min="0" max="100" value="0">
+							<span class="time" id="duration${globalRecordingIndex}">00:00</span>
+
+							<!-- DOWNLOAD BUTTON -->
+							<a class="icon-btn"
+							   href="${encodeURI(url)}"
+							   download
+							   title="Download Recording">
+							   <i class="fas fa-download"></i>
+							</a>
+
+							<button class="icon-btn" onclick="openAuditForm('${agent}', '${datetime}')">
+							  <i class="fa-solid fa-file-audio"></i>
+							</button>
+						  </div>
+						</td>
+                `;
+                tableBody.appendChild(tr);
+                globalRecordingIndex++;
+              });
+
+              totalRecordings += rows.length;
+            }
+          } catch (error) {
+            console.error(`Error fetching recordings for ${currentDate}:`, error);
+            status.textContent = `Error on ${currentDate}: ${error.message}. Continuing...`;
+          }
+		  
+		  if (totalRecordings > 0) {
+			  document.getElementById("exportAllBtn").disabled = false;
+			}
+
+          // Small delay between requests to avoid overwhelming the server
+          if (i < dates.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 200));
+          }
+        }
+
+        progressBar.style.display = "none";
+
+        if (totalRecordings > 0) {
+          table.style.display = "table";
+          status.textContent = `Loaded ${totalRecordings} recording(s) from ${startDate} to ${endDate}.`;
+        } else {
+          status.textContent = "No recordings found for the selected date range.";
+        }
+
+        fetchBtn.disabled = false;
+      } catch (error) {
+        status.textContent = "Error fetching recordings!";
+        console.error(error);
+        fetchBtn.disabled = false;
+        progressBar.style.display = "none";
+      }
+    });
+
+    window.togglePlay = function (url, index) {
+      url = decodeURI(url);
+
+      let audio = document.getElementById(`audio${index}`);
+      if (!audio) {
+        audio = document.createElement("audio");
+        audio.id = `audio${index}`;
+        audio.src = url;
+        audio.preload = "metadata";
+        document.body.appendChild(audio);
+
+        const seek = document.getElementById(`seek${index}`);
+        const current = document.getElementById(`current${index}`);
+        const duration = document.getElementById(`duration${index}`);
+        const btnIcon = document.querySelector(`#playBtn${index} i`);
+
+        audio.addEventListener("loadedmetadata", () => {
+          duration.textContent = formatTime(audio.duration);
+        });
+
+        audio.addEventListener("timeupdate", () => {
+          current.textContent = formatTime(audio.currentTime);
+          if (audio.duration) {
+            seek.value = (audio.currentTime / audio.duration) * 100;
+          }
+        });
+
+        seek.addEventListener("input", () => {
+          if (audio.duration) {
+            audio.currentTime = (seek.value / 100) * audio.duration;
+          }
+        });
+
+        audio.addEventListener("ended", () => {
+          btnIcon.classList.replace("fa-pause", "fa-play");
+          seek.value = 0;
+          current.textContent = "00:00";
+          currentAudio = null;
+          currentIndex = null;
+        });
+      }
+
+      const btnIcon = document.querySelector(`#playBtn${index} i`);
+
+      if (currentAudio && currentIndex === index) {
+        if (audio.paused) {
+          audio.play();
+          btnIcon.classList.replace("fa-play", "fa-pause");
+        } else {
+          audio.pause();
+          btnIcon.classList.replace("fa-pause", "fa-play");
+        }
+        return;
+      }
+
+      if (currentAudio && !currentAudio.paused) {
+        currentAudio.pause();
+        const prevBtn = document.querySelector(`#playBtn${currentIndex} i`);
+        if (prevBtn) prevBtn.classList.replace("fa-pause", "fa-play");
+      }
+
+      audio.play();
+      btnIcon.classList.replace("fa-play", "fa-pause");
+      currentAudio = audio;
+      currentIndex = index;
+    };
+
+    function formatTime(seconds) {
+      if (isNaN(seconds)) return "00:00";
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+    }
+
+    window.openAuditForm = function (agent, date) {
+      tableContainer.style.transform = "translateX(-55%)";
+      auditFormContainer.classList.add("active");
+      document.getElementById("auditAgent").value = agent;
+      document.getElementById("auditDate").value = date;
+    };
+
+    function closeAuditForm() {
+      tableContainer.style.transform = "translateX(0)";
+      auditFormContainer.classList.remove("active");
+    }
+	
+	
+document.getElementById("exportAllBtn").addEventListener("click", async () => {
+  if (!allRecordings.length) return;
+
+  const zip = new JSZip();
+  status.textContent = "Preparing ZIP download...";
+
+  for (let i = 0; i < allRecordings.length; i++) {
+    const { url, agent, leadId, datetime } = allRecordings[i];
+
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+
+      const safeDate = datetime.replace(/[: ]/g, "_");
+      const filename = `${agent}_${leadId}_${safeDate}.mp3`;
+
+      zip.file(filename, blob);
+      status.textContent = `Zipping ${i + 1}/${allRecordings.length}`;
+    } catch (err) {
+      console.error("Failed:", url, err);
+    }
+  }
+
+  const zipBlob = await zip.generateAsync({ type: "blob" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(zipBlob);
+  a.download = "recordings.zip";
+  a.click();
+
+  status.textContent = "Download complete ✅";
+});
+	
+	
+  </script>
+</body>
+</html>
